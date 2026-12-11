@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} — PancreaAI{% endblock %}
+{% block content %}
+<div style="text-align:center;padding:5rem 1rem;">
+  <div style="font-family:var(--font-head);font-size:6rem;font-weight:800;color:var(--border);">{{ code }}</div>
+  <h2 style="margin:.5rem 0 1rem;">{{ message }}</h2>
+  <p style="color:var(--muted);margin-bottom:2rem;">Please verify that the backend API service is running and try again.</p>
+  <div style="display:flex;justify-content:center;gap:.75rem;flex-wrap:wrap;">
+    <a href="/" class="btn btn-primary">← Return Home</a>
+    <a href="/upload" class="btn btn-ghost">Go to Upload</a>
+  </div>
+</div>
+{% endblock %}

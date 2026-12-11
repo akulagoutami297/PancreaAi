@@ -1,0 +1,859 @@
+{% extends "base.html" %}
+{% block title %}Upload CT Scan — PancreaAI{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-header p { color:var(--muted); font-size:.9rem; margin-top:.4rem; }
+
+/* Drop Zone */
+.drop-zone {
+  border: 2px dashed #ffffff1a; border-radius:var(--radius);
+  padding:3rem 2rem; text-align:center; cursor:pointer;
+  transition:border-color .25s, background .25s; position:relative;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color:var(--accent); background:#E6394408; }
+.drop-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.format-tags { display:flex; justify-content:center; gap:.4rem; flex-wrap:wrap; margin-top:1rem; }
+.format-tag  { background:#ffffff0a; border:1px solid var(--border); border-radius:6px;
+               padding:.2rem .55rem; font-size:.72rem; color:var(--muted); font-family:monospace; }
+.file-preview { display:flex; align-items:center; gap:1rem;
+  background:#2EC4B611; border:1px solid #2EC4B633;
+  border-radius:10px; padding:.85rem 1.2rem; margin-top:1rem; }
+.file-preview svg { flex-shrink:0; color:var(--teal); }
+
+/* Progress */
+.progress-wrap { margin-top:1.5rem; display:none; }
+.progress-steps { display:flex; flex-direction:column; gap:.55rem; }
+.step { display:flex; align-items:center; gap:.75rem; font-size:.85rem; }
+.step-icon { width:28px; height:28px; border-radius:50%; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .3s; }
+.step.done   .step-icon { background:var(--teal);   border-color:var(--teal);   color:#0a1a18; }
+.step.active .step-icon { background:var(--accent);  border-color:var(--accent); color:white;
+  animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{ box-shadow:0 0 0 0 #E6394455; } 50%{ box-shadow:0 0 0 8px #E6394400; } }
+.step .label { color:var(--muted); }
+.step.done   .label,
+.step.active .label { color:var(--text); font-weight:500; }
+
+/* Result hero */
+.result-hero { border-radius:var(--radius); padding:1.5rem 2rem;
+  display:flex; align-items:center; gap:1.5rem; }
+.result-hero.positive { background:#E6394412; border:1px solid #E6394433; }
+.result-hero.negative { background:#2EC4B612; border:1px solid #2EC4B633; }
+.result-value { font-family:var(--font-head); font-size:1.4rem; font-weight:700; margin-top:.2rem; }
+.conf-row { display:flex; align-items:center; gap:1rem; margin-top:.75rem; }
+.conf-num { font-size:1.6rem; font-family:var(--font-head); font-weight:800; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-top:1.2rem; }
+.sbox { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.2rem; }
+.sbox .sv { font-family:var(--font-head); font-size:1.5rem; font-weight:700; }
+.sbox .sk { color:var(--muted); font-size:.78rem; margin-top:.2rem; }
+
+/* Image panels */
+.img-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; margin-top:1.2rem; }
+.img-panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.img-panel-label { padding:.55rem 1rem; background:var(--surface);
+  font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
+  border-bottom:1px solid var(--border); }
+.img-panel img { width:100%; display:block; }
+.img-panel img.heatmap-img { width:100%; height:100%; object-fit:contain; background:var(--card); }
+
+/* Feature breakdown */
+.feat-table { width:100%; border-collapse:collapse; font-size:.83rem; margin-top:.5rem; }
+.feat-table th { color:var(--muted); font-weight:500; font-size:.74rem;
+  padding:.5rem .8rem; border-bottom:1px solid var(--border); text-align:left; }
+.feat-table td { padding:.55rem .8rem; border-bottom:1px solid #ffffff06; }
+.feat-table tr:hover td { background:#ffffff04; }
+.feat-bar-wrap { height:5px; background:var(--border); border-radius:99px; overflow:hidden; width:100px; }
+.feat-bar      { height:100%; border-radius:99px; }
+
+@media(max-width:768px){ .img-grid,.stats-grid{ grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header anim-fade-up">
+  <h1>Upload CT Scan</h1>
+  <p>Supports DICOM (.dcm), NIfTI (.nii/.gz), PNG, JPEG. Max 50 MB.</p>
+</div>
+
+<div class="anim-fade-up delay-1">
+  <!-- Drop zone -->
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept=".dcm,.nii,.gz,.png,.jpg,.jpeg">
+    <div style="color:var(--muted);margin-bottom:1rem;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <h3 style="font-size:1rem;margin-bottom:.4rem;">Drop your CT scan here</h3>
+    <p style="color:var(--muted);font-size:.84rem;">or click to browse</p>
+    <div class="format-tags">
+      <span class="format-tag">.dcm</span><span class="format-tag">.nii</span>
+      <span class="format-tag">.nii.gz</span><span class="format-tag">.png</span>
+      <span class="format-tag">.jpg</span>
+    </div>
+  </div>
+
+  <div id="filePreview" class="file-preview" style="display:none;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+    </svg>
+    <div>
+      <div style="font-weight:500;font-size:.88rem;" id="previewName">—</div>
+      <div style="color:var(--muted);font-size:.78rem;" id="previewSize">—</div>
+    </div>
+    <button class="btn btn-ghost" id="removeFile" style="margin-left:auto;padding:.3rem .7rem;font-size:.78rem;">Remove</button>
+  </div>
+
+  <div style="margin-top:1.5rem;">
+    <div class="card" style="padding:1rem 1.1rem; margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);">Location-aware hospital suggestions</div>
+          <div style="font-size:.82rem;color:var(--muted);margin-top:.35rem;">Location is used only to recommend nearby specialist hospitals and is collected only with user consent.</div>
+        </div>
+        <button class="btn btn-ghost" id="useCurrentLocationBtn" type="button" style="padding:.55rem .8rem; font-size:.78rem;">Use Current Location</button>
+      </div>
+      <div class="grid-2" style="margin-top:1rem;">
+        <label class="text-muted">Detected City / Area
+          <input id="hospitalCity" value="" placeholder="Type city (e.g. Hyderabad, Mumbai, New York) or use GPS" style="display:block;width:100%;margin-top:.35rem;padding:.6rem;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;">
+        </label>
+        <label class="text-muted">Speciality
+          <select id="hospitalSpeciality" style="display:block;width:100%;margin-top:.35rem;padding:.6rem;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;">
+            <option>Oncology</option><option>Gastroenterology</option><option>Surgical Oncology</option><option>Cancer Centres</option><option>Radiology</option>
+          </select>
+        </label>
+      </div>
+      <div id="locationStatus" style="margin-top:.75rem; font-size:.8rem; color:var(--muted);">Use current location to find nearby specialist hospitals.</div>
+    </div>
+    <button class="btn btn-primary" id="analyseBtn"
+      style="width:100%;justify-content:center;padding:.85rem;font-size:.95rem;" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <span id="analyseBtnLabel">Analyse CT Scan</span>
+    </button>
+  </div>
+
+  <!-- Error Banner -->
+  <div id="uploadErrorBanner" class="card mt-2" style="display:none;border-color:#E6394488;background:rgba(230,57,70,0.08);color:#ffb3ba;">
+    <strong style="color:var(--accent);">Analysis Error</strong>
+    <p id="uploadErrorMessage" style="margin-top:.35rem;font-size:.88rem;line-height:1.5;"></p>
+  </div>
+
+  <!-- Progress Steps -->
+  <div class="progress-wrap card mt-2" id="progressWrap">
+    <p style="font-size:.76rem;color:var(--muted);margin-bottom:.9rem;letter-spacing:.06em;text-transform:uppercase;">Processing Pipeline</p>
+    <div id="performancePanel" style="padding:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:.9rem;">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;">
+        <div>Current Step: <strong id="currentPerfStep">Waiting</strong></div>
+        <div>Step Runtime: <strong id="stepPerfRuntime">0.00 s</strong></div>
+        <div>Total Runtime: <strong id="totalPerfRuntime">0.00 s</strong></div>
+      </div>
+      <div id="performanceTimings" style="margin-top:.6rem;font-size:.78rem;color:var(--muted);"></div>
+    </div>
+    <div class="progress-steps">
+      <div class="step" id="step1"><div class="step-icon">1</div><span class="label">Loading &amp; Preprocessing Image</span></div>
+      <div class="step" id="step2"><div class="step-icon">2</div><span class="label">Soft Tissue Window &amp; HU Normalisation</span></div>
+      <div class="step" id="step3"><div class="step-icon">3</div><span class="label">Pancreas ROI Extraction</span></div>
+      <div class="step" id="step4"><div class="step-icon">4</div><span class="label">ResNet-18 CNN Classification</span></div>
+      <div class="step" id="step5"><div class="step-icon">5</div><span class="label">Swin Transformer Localisation</span></div>
+      <div class="step" id="step6"><div class="step-icon">6</div><span class="label">nnU-Net Segmentation</span></div>
+      <div class="step" id="step7"><div class="step-icon">7</div><span class="label">Multi-Feature Tumour Analysis</span></div>
+      <div class="step" id="step8"><div class="step-icon">8</div><span class="label">Combined Decision &amp; Visualisation</span></div>
+    </div>
+  </div>
+
+  <!-- Results Panel -->
+  <div id="resultsPanel" style="display:none;" class="mt-3">
+
+    <!-- Hero result -->
+    <div class="result-hero" id="resultHero">
+      <div style="font-size:2.5rem;" id="resultIcon">—</div>
+      <div style="flex:1;">
+        <div style="color:var(--muted);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;">Diagnosis</div>
+        <div class="result-value" id="resultLabel">—</div>
+        <div class="conf-row">
+          <div class="conf-num" id="confNum">—</div>
+          <div style="flex:1;">
+            <div class="conf-bar-wrap"><div class="conf-bar" id="confBar" style="width:0%;background:var(--accent);"></div></div>
+            <div style="font-size:.73rem;color:var(--muted);margin-top:.3rem;">Confidence Score</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="sbox"><div class="sv" id="statPixels">—</div><div class="sk">Tumour Pixels</div></div>
+      <div class="sbox"><div class="sv" id="statArea">—</div><div class="sk">Est. Area (mm²)</div></div>
+      <div class="sbox"><div class="sv" id="statCoverage">—</div><div class="sk">Coverage of ROI</div></div>
+    </div>
+
+    <div class="card mt-2" id="clinicalGuidance" style="border-color:#FFBF4744;">
+      <h3>Clinical Decision Support</h3>
+      <p class="text-muted mt-1" id="riskLevelText"></p>
+      <p class="mt-1" id="aiSummaryText"></p>
+      <div id="clinicalCitations" class="mt-1" style="font-size:.82rem;color:var(--muted);"></div>
+      <div class="grid-2 mt-1"><div><strong>Precautions</strong><ul id="precautionsList"></ul></div><div><strong>Follow-up</strong><ul id="followupList"></ul></div></div>
+      <div class="mt-1">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;">
+          <strong>Recommended Hospitals</strong>
+          <button class="btn btn-ghost" id="refreshHospitalsBtn" type="button" style="padding:.35rem .7rem;font-size:.75rem;">Refresh Hospitals</button>
+        </div>
+        <div id="hospitalList" class="text-muted" style="margin-top:.75rem;"></div>
+      </div>
+      <div id="hospitalSearchRadius" class="text-muted" style="margin-top:.55rem;font-size:.8rem;"></div>
+      <div id="hospitalWarning" class="mt-2" style="display:none; padding:.7rem .85rem; border:1px solid #FFBF4744; border-radius:10px; background:rgba(255,191,71,0.08); color:#f6d27a; font-size:.82rem; line-height:1.5;"></div>
+      <div class="mt-2"><strong>Location & Nearby Specialists</strong>
+        <div id="locationSummary" class="text-muted" style="margin-top:.4rem;"></div>
+        <div class="img-panel mt-1" style="overflow:hidden;border-radius:12px;">
+          <div class="img-panel-label">Nearby specialist map</div>
+          <iframe id="hospitalMap" style="width:100%; min-height:260px; border:0; display:block;" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+      <p class="text-muted mt-1">Informational support only. Consult a qualified healthcare professional.</p>
+    </div>
+
+    <div class="grid-2 mt-2">
+      <div class="card" id="confidenceCard">
+        <h3>Confidence Interpretation</h3>
+        <div class="mt-1">
+          <span class="badge badge-muted" id="confidenceStatus">—</span>
+        </div>
+        <p class="mt-1" id="confidenceExplanation"></p>
+        <p class="text-muted mt-1" id="confidenceRecommendation"></p>
+      </div>
+      <div class="card" id="riskCard">
+        <h3>Risk Assessment</h3>
+        <div class="mt-1">
+          <span class="badge badge-muted" id="riskBadge">—</span>
+        </div>
+        <p class="mt-1" id="riskAssessmentSummary"></p>
+        <ul class="mt-1" id="riskDrivers"></ul>
+      </div>
+    </div>
+
+    <div class="card mt-2" id="evidenceCard">
+      <h3>Evidence Sources Used</h3>
+      <div id="ragSourcesList" class="mt-1"></div>
+    </div>
+
+    <div class="card mt-2" id="explainCard">
+      <h3>Explainable AI</h3>
+      <p class="text-muted mt-1" id="explainSummary"></p>
+      <ul class="mt-1" id="explainNotes"></ul>
+    </div>
+
+    <!-- Feature breakdown -->
+    <div class="card mt-2">
+      <h3 style="margin-bottom:.8rem;font-size:.95rem;">Feature Analysis Breakdown</h3>
+      <table class="feat-table" id="featTable">
+        <thead>
+          <tr><th>Feature</th><th>Value</th><th>Signal</th><th>Weight</th></tr>
+        </thead>
+        <tbody id="featBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Image panels -->
+    <div class="img-grid mt-2">
+      <div class="img-panel">
+        <div class="img-panel-label">Original CT</div>
+        <img id="imgOriginal" src="" alt="Original">
+      </div>
+      <div class="img-panel">
+        <div class="img-panel-label" id="bboxPanelLabel">Bounding Box Localisation</div>
+        <img id="imgBbox" src="" alt="Bounding box">
+      </div>
+      <div class="img-panel">
+        <div class="img-panel-label" id="segPanelLabel">Segmentation Mask Overlay</div>
+        <img id="imgSeg" src="" alt="Segmentation">
+      </div>
+      <div class="img-panel">
+        <div class="img-panel-label">Heterogeneity Heatmap</div>
+        <img id="imgHeatmap" class="heatmap-img" src="" alt="Heatmap">
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="mt-2 flex gap-1" style="flex-wrap:wrap;">
+      <a href="/history" class="btn btn-ghost">View History</a>
+      <button class="btn btn-teal" id="downloadReportBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download PDF Report
+      </button>
+      <a href="/api/report/explanation" target="_blank" class="btn btn-ghost">Project Explanation PDF</a>
+      <a href="/api/report/steps" target="_blank" class="btn btn-ghost">Upload Steps PDF</a>
+      <button class="btn btn-ghost" id="analyseAnotherBtn">Analyse Another</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedFile = null, currentScanId = null, currentAnalysisJobId = null;
+const locationState = { latitude: null, longitude: null, city: '', state: '', country: '' };
+
+const dropZone    = document.getElementById('dropZone');
+const fileInput   = document.getElementById('fileInput');
+const filePreview = document.getElementById('filePreview');
+const analyseBtn  = document.getElementById('analyseBtn');
+const analyseBtnLabel = document.getElementById('analyseBtnLabel');
+const uploadErrorBanner = document.getElementById('uploadErrorBanner');
+const uploadErrorMessage = document.getElementById('uploadErrorMessage');
+const currentLocationBtn = document.getElementById('useCurrentLocationBtn');
+const refreshHospitalsBtn = document.getElementById('refreshHospitalsBtn');
+const locationStatus = document.getElementById('locationStatus');
+
+function showUploadError(message) {
+  uploadErrorMessage.textContent = message || 'Unexpected error communicating with the analysis server.';
+  uploadErrorBanner.style.display = 'block';
+}
+function hideUploadError() {
+  uploadErrorBanner.style.display = 'none';
+  uploadErrorMessage.textContent = '';
+}
+
+function fmt(b){ return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'; }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function setLocationStatus(message, tone = 'muted') {
+  locationStatus.textContent = message;
+  locationStatus.style.color = tone === 'warning' ? '#FFBF47' : tone === 'success' ? '#2EC4B6' : 'var(--muted)';
+}
+
+function applyLocationMetadata(metadata) {
+  locationState.latitude = metadata.latitude ?? locationState.latitude;
+  locationState.longitude = metadata.longitude ?? locationState.longitude;
+  locationState.city = metadata.city || locationState.city || '';
+  locationState.state = metadata.state || locationState.state || '';
+  locationState.country = metadata.country || locationState.country || '';
+
+  const cityInput = document.getElementById('hospitalCity');
+  cityInput.value = locationState.city;
+
+  const locationSummary = document.getElementById('locationSummary');
+  if (locationSummary) {
+    locationSummary.textContent = [locationState.city, locationState.state, locationState.country].filter(Boolean).join(', ');
+  }
+
+  const mapFrame = document.getElementById('hospitalMap');
+  if (mapFrame && locationState.latitude != null && locationState.longitude != null) {
+    const latitude = Number(locationState.latitude);
+    const longitude = Number(locationState.longitude);
+    const latitudeDelta = 0.03;
+    const longitudeDelta = latitudeDelta / Math.max(Math.cos(latitude * Math.PI / 180), 0.1);
+    const bbox = [longitude - longitudeDelta, latitude - latitudeDelta, longitude + longitudeDelta, latitude + latitudeDelta].join(',');
+    mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude},${longitude}`;
+  } else if (mapFrame) {
+    mapFrame.removeAttribute('src');
+  }
+}
+
+function setFile(f){
+  selectedFile = f;
+  document.getElementById('previewName').textContent = f.name;
+  document.getElementById('previewSize').textContent = fmt(f.size);
+  filePreview.style.display = 'flex';
+  analyseBtn.disabled = false;
+}
+
+fileInput.addEventListener('change', e => { if(e.target.files[0]) setFile(e.target.files[0]); });
+document.getElementById('removeFile').addEventListener('click', () => {
+  selectedFile = null; fileInput.value = '';
+  filePreview.style.display = 'none'; analyseBtn.disabled = true;
+});
+
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  if(e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+});
+
+function setStep(n){
+  for(let i=1;i<=8;i++){
+    const el = document.getElementById('step'+i);
+    el.classList.remove('done','active');
+    if(i < n) el.classList.add('done');
+    if(i === n) el.classList.add('active');
+  }
+}
+function allDone(){
+  for(let i=1;i<=8;i++){
+    const el = document.getElementById('step'+i);
+    el.classList.remove('active'); el.classList.add('done');
+  }
+}
+
+function startPerformanceTimer(label) {
+  const started = performance.now();
+  const current = document.getElementById('currentPerfStep');
+  const stepRuntime = document.getElementById('stepPerfRuntime');
+  const totalRuntime = document.getElementById('totalPerfRuntime');
+  const interval = window.setInterval(() => {
+    const elapsed = (performance.now() - started) / 1000;
+    current.textContent = label;
+    stepRuntime.textContent = `${elapsed.toFixed(2)} s`;
+    totalRuntime.textContent = `${elapsed.toFixed(2)} s`;
+  }, 200);
+  return { started, interval };
+}
+
+function renderPerformanceTimings(timings, logToConsole = true) {
+  const entries = Object.entries(timings || {}).filter(([, value]) => Number.isFinite(Number(value)));
+  document.getElementById('performanceTimings').innerHTML = entries.length
+    ? `<table style="width:100%;border-collapse:collapse;margin-top:.5rem"><tbody>${entries.map(([name, value]) =>
+      `<tr><td style="padding:.18rem .4rem">${name}</td><td style="padding:.18rem .4rem;text-align:right">${Number(value).toFixed(3)} s</td></tr>`
+    ).join('')}</tbody></table>`
+    : '';
+  if (logToConsole) console.table(entries.map(([stage, seconds]) => ({ stage, seconds: Number(seconds) })));
+}
+
+function renderHospitalRecommendations(result) {
+  const hospitals = result.recommended_hospitals || [];
+  const radius = document.getElementById('hospitalSearchRadius');
+  const warningNode = document.getElementById('hospitalWarning');
+  const status = result.hospital_search_status || result.clinical_enrichment_status || '';
+  const warning = result.hospital_search_warning || (hospitals[0] && hospitals[0].search_warning) || '';
+  if (radius) radius.textContent = result.hospital_search_radius_km
+    ? `Live hospital search radius: ${result.hospital_search_radius_km} km`
+    : ['pending', 'searching'].includes(status) ? 'Hospital recommendations are loading separately.' : 'Live hospital recommendations require detected GPS coordinates.';
+  if (warningNode) {
+    warningNode.style.display = warning ? 'block' : 'none';
+    warningNode.style.whiteSpace = 'pre-line';
+    warningNode.textContent = warning;
+  }
+  if (!hospitals.length) {
+    const message = ['pending', 'searching'].includes(status)
+      ? 'Searching nearby hospitals in the background…'
+      : 'Hospital recommendations are temporarily unavailable. Diagnostic analysis remains unaffected.';
+    document.getElementById('hospitalList').innerHTML = `<p class="text-muted">${message}</p>`;
+    return;
+  }
+  let previousCategory = '';
+  document.getElementById('hospitalList').innerHTML = hospitals.map(hospital => {
+    const category = hospital.recommendation_category || 'Nearby Care Option';
+    const heading = category !== previousCategory
+      ? `<div style="margin:1rem 0 .55rem;font-weight:800;color:var(--accent);">${category}</div>`
+      : '';
+    previousCategory = category;
+    const reasons = (hospital.recommendation_reasons || []).map(reason => `<li>${reason}</li>`).join('');
+    return `${heading}<div style="padding:.9rem 1rem;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,0.02);margin-bottom:.75rem;">
+      <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;"><div><strong>${hospital.name}</strong><div style="color:var(--muted);font-size:.8rem;margin-top:.2rem;">${hospital.address || 'Address unavailable'}</div></div>
+      <div style="text-align:right;"><div style="font-size:.78rem;color:var(--muted);">Distance</div><strong>${hospital.distance_km ?? '—'} km</strong></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.65rem;margin-top:.85rem;">
+        <div><div style="font-size:.68rem;color:var(--muted);">Travel time</div><strong>${hospital.travel_time_min || '—'} min</strong></div>
+        <div><div style="font-size:.68rem;color:var(--muted);">Specialties</div><strong>${hospital.speciality || '—'}</strong></div>
+        <div><div style="font-size:.68rem;color:var(--muted);">Rating</div><strong>${hospital.rating || '—'}★</strong></div>
+        <div><div style="font-size:.68rem;color:var(--muted);">Hospital Match Score</div><strong>${hospital.hospital_match_score ?? '—'}%</strong></div>
+        <div><div style="font-size:.68rem;color:var(--muted);">Phone</div><strong>${hospital.phone || '—'}</strong></div></div>
+      ${reasons ? `<div style="margin-top:.8rem;color:var(--muted);font-size:.8rem;"><strong style="color:var(--text);">Why this hospital</strong><ul style="margin:.35rem 0 0 1.1rem;padding:0;">${reasons}</ul></div>` : ''}
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem;"><a href="${hospital.website || '#'}" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:.45rem .75rem;font-size:.75rem;">Website</a>
+      <a href="${hospital.directions_url || '#'}" target="_blank" rel="noopener" class="btn btn-primary" style="padding:.45rem .75rem;font-size:.75rem;">Directions</a>
+      <a href="tel:${encodeURIComponent(hospital.phone || '')}" class="btn btn-teal" style="padding:.45rem .75rem;font-size:.75rem;">Call</a></div></div>`;
+  }).join('');
+}
+
+async function refreshDeferredClinicalResult(jobId) {
+  const deadline = Date.now() + 120000;
+  let clinicalRendered = false;
+  let lastProvisionalSignature = '';
+  while (Date.now() < deadline) {
+    await new Promise(resolve => window.setTimeout(resolve, 1200));
+    try {
+      const response = await fetch(`/api/analysis/${jobId}`);
+      if (!response.ok) return;
+      const job = await response.json();
+      const result = job.result || {};
+      currentScanId = result.scan_id || currentScanId;
+      if (job.clinical_status === 'pending') {
+        const provisionalSignature = `${result.hospital_search_radius_km || 0}:${(result.recommended_hospitals || []).map(item => item.name).join('|')}:${result.hospital_search_warning || ''}`;
+        if (provisionalSignature !== lastProvisionalSignature) {
+          renderHospitalRecommendations(result);
+          lastProvisionalSignature = provisionalSignature;
+        }
+        continue;
+      }
+      if (!clinicalRendered && job.clinical_status !== 'pending') {
+        renderHospitalRecommendations(result);
+        document.getElementById('aiSummaryText').textContent = result.ai_summary || 'Clinical guidance is unavailable.';
+        document.getElementById('precautionsList').innerHTML = (result.precautions || []).map(item => `<li>${item}</li>`).join('');
+        document.getElementById('followupList').innerHTML = (result.follow_up_recommendations || []).map(item => `<li>${item}</li>`).join('');
+        const updatedTimings = { ...result.timings, 'Browser Total': Number(document.getElementById('totalPerfRuntime').textContent.replace(' s', '')) || 0 };
+        renderPerformanceTimings(updatedTimings, false);
+        clinicalRendered = true;
+      }
+      if (clinicalRendered && !['pending', 'saving'].includes(job.database_status)) return;
+    } catch (error) {
+      console.warn('Deferred clinical results are not available yet.', error);
+    }
+  }
+}
+
+// Feature signal colour helper
+function signalColour(norm){ return norm > 0.6 ? '#E63946' : norm > 0.3 ? '#FFBF47' : '#2EC4B6'; }
+
+const hospitalCityInput = document.getElementById('hospitalCity');
+async function handleCityInput() {
+  const city = (hospitalCityInput.value || '').trim();
+  if (!city) return;
+  setLocationStatus(`Locating "${city}"…`, 'muted');
+  try {
+    const res = await fetch('/api/location', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ city }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'City lookup failed');
+    applyLocationMetadata(data.location || {});
+    setLocationStatus(`Location set: ${[locationState.city, locationState.state, locationState.country].filter(Boolean).join(', ')}`, 'success');
+  } catch (err) {
+    setLocationStatus(`Could not find coordinates for "${city}". You can still proceed.`, 'warning');
+  }
+}
+
+hospitalCityInput.addEventListener('change', handleCityInput);
+hospitalCityInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleCityInput();
+  }
+});
+
+currentLocationBtn.addEventListener('click', async () => {
+  if (!navigator.geolocation) {
+    setLocationStatus('Geolocation is not supported in this browser. Please use the manual city field.', 'warning');
+    return;
+  }
+
+  setLocationStatus('Requesting location permission…', 'muted');
+
+  navigator.geolocation.getCurrentPosition(async (position) => {
+    const { latitude, longitude } = position.coords;
+    locationState.latitude = latitude;
+    locationState.longitude = longitude;
+
+    try {
+      const res = await fetch('/api/location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ latitude, longitude }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Location lookup failed');
+      applyLocationMetadata(data.location || {});
+      setLocationStatus(`Detected location: ${[locationState.city, locationState.state, locationState.country].filter(Boolean).join(', ')}`, 'success');
+    } catch (err) {
+      setLocationStatus('Location received, but reverse lookup failed. You can still continue with the manual city field.', 'warning');
+    }
+  }, (error) => {
+    setLocationStatus('Location permission denied. Hospital recommendations require GPS access.', 'warning');
+  }, { enableHighAccuracy: true, timeout: 10000 });
+});
+
+async function refreshHospitalRecommendations() {
+  const cityValue = (document.getElementById('hospitalCity').value || '').trim();
+  const speciality = document.getElementById('hospitalSpeciality').value || 'Oncology';
+  if (locationState.latitude == null && locationState.longitude == null && !cityValue) {
+    setLocationStatus('Enter a city or detect GPS location to search nearby hospitals.', 'warning');
+    return;
+  }
+  const hospitalList = document.getElementById('hospitalList');
+  if (hospitalList) hospitalList.innerHTML = '<p class="text-muted">Searching nearby specialist hospitals…</p>';
+  if (refreshHospitalsBtn) refreshHospitalsBtn.disabled = true;
+  try {
+    const res = await fetch('/api/hospitals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        latitude: locationState.latitude,
+        longitude: locationState.longitude,
+        city: cityValue,
+        state: locationState.state,
+        country: locationState.country,
+        speciality,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Hospital search failed');
+    if (data.location) applyLocationMetadata(data.location);
+    renderHospitalRecommendations({
+      recommended_hospitals: data.hospitals || data.recommended_hospitals || [],
+      hospital_search_status: (data.search_status && data.search_status.hospital_search_status) || 'completed',
+      hospital_search_warning: data.search_status && data.search_status.warning,
+      hospital_search_radius_km: data.search_status && data.search_status.search_radius_km,
+    });
+  } catch (err) {
+    if (hospitalList) {
+      hospitalList.innerHTML = `<p class="text-muted">${err.message || 'Hospital recommendations are temporarily unavailable.'}</p>`;
+    }
+  } finally {
+    if (refreshHospitalsBtn) refreshHospitalsBtn.disabled = false;
+  }
+}
+
+if (refreshHospitalsBtn) {
+  refreshHospitalsBtn.addEventListener('click', refreshHospitalRecommendations);
+}
+document.getElementById('hospitalSpeciality').addEventListener('change', () => {
+  if (document.getElementById('resultsPanel').style.display !== 'none') {
+    void refreshHospitalRecommendations();
+  }
+});
+
+analyseBtn.addEventListener('click', async () => {
+  if(!selectedFile) return;
+  hideUploadError();
+  analyseBtn.disabled = true;
+  analyseBtnLabel.textContent = 'Analysing CT Scan…';
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('resultsPanel').style.display = 'none';
+
+  const cityValue = (document.getElementById('hospitalCity').value || '').trim();
+  locationState.city = cityValue;
+  if (!locationState.latitude && cityValue) {
+    try {
+      const res = await fetch('/api/location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city: cityValue }),
+      });
+      const data = await res.json();
+      if (res.ok && data.location) {
+        applyLocationMetadata(data.location);
+      }
+    } catch (_) {}
+  }
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+  form.append('city', cityValue);
+  form.append('state', locationState.state || '');
+  form.append('country', locationState.country || '');
+  form.append('speciality', document.getElementById('hospitalSpeciality').value);
+  form.append('latitude', locationState.latitude ?? '');
+  form.append('longitude', locationState.longitude ?? '');
+
+  const perfTimer = startPerformanceTimer('Uploading scan & running AI pipeline…');
+  let activeStep = 1;
+  setStep(activeStep);
+  const stepAdvanceTimer = window.setInterval(() => {
+    if (activeStep < 7) {
+      activeStep += 1;
+      setStep(activeStep);
+    }
+  }, 900);
+  const requestStarted = performance.now();
+
+  try {
+    const predictResponse = await fetch('/api/predict', { method:'POST', body:form });
+    let payload;
+    try {
+      payload = await predictResponse.json();
+    } catch (_) {
+      throw new Error(`Server returned invalid response (HTTP ${predictResponse.status}).`);
+    }
+    if (!predictResponse.ok) throw new Error(payload.error || payload.message || `Prediction failed (HTTP ${predictResponse.status})`);
+
+    const r = payload.result || payload;
+    const responseReceived = performance.now();
+    currentScanId = r.scan_id || payload.scan_id || null;
+    currentAnalysisJobId = null;
+
+    // ── Hero ──
+    const isPos = r.is_tumour;
+    const hero  = document.getElementById('resultHero');
+    hero.className = 'result-hero ' + (isPos ? 'positive' : 'negative');
+    document.getElementById('resultIcon').textContent  = isPos ? '🔴' : '🟢';
+    document.getElementById('resultLabel').textContent = r.prediction;
+    document.getElementById('confNum').textContent     = r.confidence_pct + '%';
+    const bar = document.getElementById('confBar');
+    bar.style.width = '0%';
+    bar.style.background = isPos ? 'var(--accent)' : 'var(--teal)';
+    setTimeout(() => { bar.style.width = r.confidence_pct + '%'; }, 100);
+
+    // ── Stats ──
+    const segUnavailable = (r.segmentation_available === false) || (!r.tumour_pixels && !r.area_mm2 && !r.coverage_pct);
+    const statPixelsEl = document.getElementById('statPixels');
+    const statAreaEl = document.getElementById('statArea');
+    const statCoverageEl = document.getElementById('statCoverage');
+    [statPixelsEl, statAreaEl, statCoverageEl].forEach(el => {
+      el.style.fontSize = segUnavailable ? '.95rem' : '';
+      el.style.color = segUnavailable ? 'var(--muted)' : '';
+    });
+    statPixelsEl.textContent   = segUnavailable ? 'Not available' : (r.tumour_pixels || 0).toLocaleString();
+    statAreaEl.textContent     = segUnavailable ? 'Not available' : (r.area_mm2 ?? '0');
+    statCoverageEl.textContent = segUnavailable ? 'Not available' : ((r.coverage_pct ?? 0) + '%');
+    const bboxLabelEl = document.getElementById('bboxPanelLabel');
+    const segLabelEl = document.getElementById('segPanelLabel');
+    if (bboxLabelEl) bboxLabelEl.textContent = r.bbox ? 'Bounding Box Localisation' : 'Bounding Box Localisation — No box available';
+    if (segLabelEl) segLabelEl.textContent = segUnavailable ? 'Segmentation Mask Overlay — Not available' : 'Segmentation Mask Overlay';
+    document.getElementById('riskLevelText').textContent = 'Risk level: ' + (r.risk_level || 'Not available');
+    document.getElementById('aiSummaryText').textContent = r.ai_summary || 'No summary available.';
+    document.getElementById('precautionsList').innerHTML = (r.precautions || []).map(item => '<li>'+item+'</li>').join('');
+    document.getElementById('followupList').innerHTML = (r.follow_up_recommendations || []).map(item => '<li>'+item+'</li>').join('');
+
+    renderHospitalRecommendations(r);
+
+    const locationMeta = r.location_metadata || {};
+    applyLocationMetadata(locationMeta);
+    const locationSummary = document.getElementById('locationSummary');
+    if (locationSummary) {
+      const parts = [locationMeta.city || locationState.city, locationMeta.state, locationMeta.country].filter(Boolean);
+      locationSummary.textContent = parts.join(', ');
+    }
+
+    const confidenceInterpretation = r.confidence_interpretation || {};
+    const riskAssessment = r.risk_assessment || {};
+    const explainability = r.explainability || {};
+    const ragSources = r.rag_sources || [];
+
+    document.getElementById('confidenceStatus').textContent = confidenceInterpretation.status || 'Unavailable';
+    document.getElementById('confidenceExplanation').textContent = confidenceInterpretation.explanation || 'No confidence interpretation available.';
+    document.getElementById('confidenceRecommendation').textContent = confidenceInterpretation.recommendation || 'Consult a qualified healthcare professional.';
+
+    const riskBadge = document.getElementById('riskBadge');
+    const riskLevel = riskAssessment.risk_level || r.risk_level || 'Low';
+    riskBadge.textContent = riskLevel;
+    riskBadge.className = 'badge ' + (
+      riskLevel === 'Critical' ? 'badge-danger' :
+      riskLevel === 'High' ? 'badge-danger' :
+      riskLevel === 'Medium' ? 'badge-muted' : 'badge-success'
+    );
+    document.getElementById('riskAssessmentSummary').textContent = riskAssessment.explanation || 'No structured risk assessment available.';
+    document.getElementById('riskDrivers').innerHTML = (riskAssessment.drivers || []).map(item => '<li>' + item + '</li>').join('');
+
+    const citations = (r.clinical_guidance && r.clinical_guidance.citations) || r.citations || [];
+    const citationsEl = document.getElementById('clinicalCitations');
+    if (citationsEl) {
+      citationsEl.innerHTML = citations.length
+        ? '<strong>Cited References:</strong> ' + citations.map(c => {
+            const label = `[${c.n}] ${escapeHtml(c.source_name || 'Source')}`;
+            return c.url && /^https?:\/\//i.test(c.url)
+              ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--teal);text-decoration:none;">${label}</a>`
+              : escapeHtml(label);
+          }).join(' · ')
+        : '<span>Grounding: template text / no external citations recorded.</span>';
+    }
+
+    document.getElementById('ragSourcesList').innerHTML = ragSources.length
+      ? ragSources.map((source, idx) => {
+          const refNum = source.n || (idx + 1);
+          const title = escapeHtml(source.source_name || source.source || 'Medical evidence');
+          const url = String(source.url || source.path || '');
+          const safeUrl = /^https?:\/\//i.test(url)
+            ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:var(--teal);word-break:break-all;">${escapeHtml(url)}</a>`
+            : `<span>${escapeHtml(url)}</span>`;
+          const section = source.section ? `<span>Section: ${escapeHtml(source.section)}</span>` : '';
+          const category = source.category ? `<span class="badge badge-muted" style="margin-left:.4rem;">${escapeHtml(source.category)}</span>` : '';
+          const score = source.score != null && Number.isFinite(Number(source.score))
+            ? `<span style="margin-left:.5rem;">Score: <strong>${Number(source.score).toFixed(3)}</strong></span>`
+            : '';
+          const method = source.retrieval_method ? `<span style="margin-left:.5rem;">(${escapeHtml(source.retrieval_method)})</span>` : '';
+          const excerpt = source.excerpt || source.text || '';
+          return `
+            <div style="padding:.75rem 0;border-bottom:1px solid var(--border);">
+              <div style="font-weight:600;">[${refNum}] ${title}${category}</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:.2rem;">${section}${score}${method}</div>
+              <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem;">${safeUrl}</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:.4rem;">${excerpt ? escapeHtml(excerpt.slice(0, 240)) + '…' : ''}</div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-muted">No retrieved evidence sources exceeded the similarity threshold for this scan.</p>';
+
+    document.getElementById('explainSummary').textContent = explainability.summary || 'No explainability summary available.';
+    document.getElementById('explainNotes').innerHTML = (explainability.notes || []).map(item => '<li>' + item + '</li>').join('');
+
+    // ── Feature table — 3 core features ──
+    const feats = r.features || {};
+    const rows = [
+      ['Bright Focal Pixels',  ((feats.bright_pct||0)*100).toFixed(2)+'%', Math.min((feats.bright_pct||0)/0.08, 1), '★★★'],
+      ['Tissue Variation',     (feats.roi_std||0).toFixed(4),              Math.min((feats.roi_std||0)/0.28, 1),    '★★★'],
+      ['Lesion Contrast',      (feats.contrast||0).toFixed(4),             Math.min((feats.contrast||0)/2.5, 1),    '★★☆'],
+    ];
+    const tbody = document.getElementById('featBody');
+    tbody.innerHTML = '';
+    rows.forEach(([name, val, norm, weight]) => {
+      const c   = signalColour(norm);
+      const pct = Math.round((norm||0)*100);
+      tbody.innerHTML += `
+        <tr>
+          <td>${name}</td>
+          <td style="font-family:monospace;font-size:.8rem;">${typeof val==='number'?val.toFixed(4):val}</td>
+          <td>
+            <div class="feat-bar-wrap">
+              <div class="feat-bar" style="width:${pct}%;background:${c};"></div>
+            </div>
+          </td>
+          <td style="color:var(--muted);font-size:.78rem;">${weight}</td>
+        </tr>`;
+    });
+
+    // ── Images ──
+    if(r.original_b64) document.getElementById('imgOriginal').src = 'data:image/jpeg;base64,'+r.original_b64;
+    if(r.bbox_b64)     document.getElementById('imgBbox').src     = 'data:image/jpeg;base64,'+r.bbox_b64;
+    if(r.seg_b64)      document.getElementById('imgSeg').src      = 'data:image/jpeg;base64,'+r.seg_b64;
+    if(r.heatmap_b64)  document.getElementById('imgHeatmap').src  = 'data:image/jpeg;base64,'+r.heatmap_b64;
+
+    const renderDuration = (performance.now() - responseReceived) / 1000;
+    const browserDuration = (responseReceived - requestStarted) / 1000;
+    const finalTimings = {
+      ...(r.timings || {}),
+      'Browser Request and JSON Parsing': browserDuration,
+      'Final Response Rendering': renderDuration,
+    };
+    window.clearInterval(stepAdvanceTimer);
+    clearInterval(perfTimer.interval);
+    const totalBrowserDuration = (performance.now() - perfTimer.started) / 1000;
+    document.getElementById('currentPerfStep').textContent = 'Complete';
+    document.getElementById('stepPerfRuntime').textContent = `${renderDuration.toFixed(2)} s`;
+    document.getElementById('totalPerfRuntime').textContent = `${totalBrowserDuration.toFixed(2)} s`;
+    finalTimings['Browser Total'] = totalBrowserDuration;
+    r.timings = finalTimings;
+    renderPerformanceTimings(finalTimings);
+    allDone();
+    document.getElementById('resultsPanel').style.display = 'block';
+    document.getElementById('resultsPanel').scrollIntoView({ behavior:'smooth' });
+    analyseBtn.disabled = false;
+    analyseBtnLabel.textContent = 'Analyse CT Scan';
+
+  } catch(err) {
+    window.clearInterval(stepAdvanceTimer);
+    clearInterval(perfTimer.interval);
+    showUploadError(err.message);
+    document.getElementById('progressWrap').style.display = 'none';
+    analyseBtn.disabled = false;
+    analyseBtnLabel.textContent = 'Analyse CT Scan';
+  }
+});
+
+document.getElementById('downloadReportBtn').addEventListener('click', () => {
+  if(currentScanId && currentScanId !== 'N/A') window.open('/api/report/'+currentScanId,'_blank');
+  else if(currentAnalysisJobId) window.open(`/api/analysis/${currentAnalysisJobId}/report`, '_blank');
+  else showUploadError('Run an analysis first (with saved scan ID) to download a scan PDF report.');
+});
+
+document.getElementById('analyseAnotherBtn').addEventListener('click', () => {
+  hideUploadError();
+  selectedFile = null; fileInput.value = '';
+  filePreview.style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('resultsPanel').style.display = 'none';
+  analyseBtn.disabled = true;
+  analyseBtnLabel.textContent = 'Analyse CT Scan';
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{
+  "model": "ResNet-18 Transfer Learning",
+  "best_epoch": 1,
+  "best_f1": 1.0,
+  "best_recall": 1.0,
+  "best_val_acc": 100.0,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1985,
+      "val_loss": 0.0018,
+      "val_acc": 100.0,
+      "f1": 1.0,
+      "recall": 1.0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.042,
+      "val_loss": 0.0018,
+      "val_acc": 100.0,
+      "f1": 1.0,
+      "recall": 1.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0316,
+      "val_loss": 0.0091,
+      "val_acc": 100.0,
+      "f1": 1.0,
+      "recall": 1.0
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.2039,
+      "val_loss": 0.0908,
+      "val_acc": 98.33,
+      "f1": 0.9831,
+      "recall": 0.9667
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0437,
+      "val_loss": 0.0084,
+      "val_acc": 100.0,
+      "f1": 1.0,
+      "recall": 1.0
+    }
+  ],
+  "config": {
+    "img_size": 224,
+    "batch_size": 8,
+    "epochs": 15,
+    "lr": 0.0005,
+    "max_per_class": 125,
+    "val_split": 0.2,
+    "patience": 4,
+    "num_workers": 0,
+    "seed": 42
+  }
+}

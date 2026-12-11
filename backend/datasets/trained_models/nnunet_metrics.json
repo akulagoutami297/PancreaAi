@@ -1,0 +1,108 @@
+{
+  "model": "nnU-Net Segmenter",
+  "best_epoch": 13,
+  "best_val_dice": 0.909,
+  "history": [
+    {
+      "epoch": 1,
+      "train_dice": 0.7379,
+      "val_dice": 0.8132,
+      "val_loss": 0.1961
+    },
+    {
+      "epoch": 2,
+      "train_dice": 0.8056,
+      "val_dice": 0.8811,
+      "val_loss": 0.1447
+    },
+    {
+      "epoch": 3,
+      "train_dice": 0.8338,
+      "val_dice": 0.8833,
+      "val_loss": 0.1373
+    },
+    {
+      "epoch": 4,
+      "train_dice": 0.8542,
+      "val_dice": 0.8821,
+      "val_loss": 0.1241
+    },
+    {
+      "epoch": 5,
+      "train_dice": 0.8643,
+      "val_dice": 0.8909,
+      "val_loss": 0.1123
+    },
+    {
+      "epoch": 6,
+      "train_dice": 0.8633,
+      "val_dice": 0.8921,
+      "val_loss": 0.1084
+    },
+    {
+      "epoch": 7,
+      "train_dice": 0.8797,
+      "val_dice": 0.8787,
+      "val_loss": 0.126
+    },
+    {
+      "epoch": 8,
+      "train_dice": 0.8769,
+      "val_dice": 0.8842,
+      "val_loss": 0.1203
+    },
+    {
+      "epoch": 9,
+      "train_dice": 0.8857,
+      "val_dice": 0.9015,
+      "val_loss": 0.1056
+    },
+    {
+      "epoch": 10,
+      "train_dice": 0.8966,
+      "val_dice": 0.9034,
+      "val_loss": 0.1011
+    },
+    {
+      "epoch": 11,
+      "train_dice": 0.9076,
+      "val_dice": 0.9037,
+      "val_loss": 0.0987
+    },
+    {
+      "epoch": 12,
+      "train_dice": 0.902,
+      "val_dice": 0.8992,
+      "val_loss": 0.1036
+    },
+    {
+      "epoch": 13,
+      "train_dice": 0.8965,
+      "val_dice": 0.909,
+      "val_loss": 0.0947
+    },
+    {
+      "epoch": 14,
+      "train_dice": 0.9132,
+      "val_dice": 0.8823,
+      "val_loss": 0.1165
+    },
+    {
+      "epoch": 15,
+      "train_dice": 0.9109,
+      "val_dice": 0.8951,
+      "val_loss": 0.1063
+    }
+  ],
+  "config": {
+    "img_size": 256,
+    "batch_size": 4,
+    "epochs": 15,
+    "lr": 0.0003,
+    "max_images": 150,
+    "val_split": 0.2,
+    "patience": 4,
+    "num_workers": 0,
+    "seed": 42
+  }
+}

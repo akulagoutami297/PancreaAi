@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard — PancreaAI{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-header { margin-bottom: 2rem; }
+.page-header p { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
+.big-stat { font-family: var(--font-head); font-size: 3rem; font-weight: 800; line-height: 1; }
+.ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.donut-outer { position: relative; width: 120px; height: 120px; }
+.donut-label { position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; }
+.donut-label .dv { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; }
+.donut-label .dk { font-size: .65rem; color: var(--muted); }
+.recent-badge { display: inline-flex; align-items: center; gap: .3rem;
+  background: #2EC4B611; border: 1px solid #2EC4B633;
+  color: var(--teal); border-radius: 6px; padding: .18rem .5rem;
+  font-size: .72rem; font-weight: 600; }
+.analytics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.inline-bar { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
+.inline-bar .bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.inline-bar .bar > span { display:block; height: 100%; border-radius: 999px; }
+.activity-list { display: flex; align-items: end; gap: .65rem; min-height: 140px; padding-top: .75rem; }
+.activity-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.activity-col .bar-vert { width: 100%; max-width: 22px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--accent), #7C9BFF); }
+.activity-col .label { font-size: .7rem; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header anim-fade-up">
+  <h1>Doctor Dashboard</h1>
+  <p>Aggregate statistics across all analysed CT scans</p>
+</div>
+
+<!-- Stats Row -->
+<div class="analytics-grid anim-fade-up delay-1">
+  <div class="stat-card">
+    <div class="stat-label">Total Scans</div>
+    <div class="stat-value">{{ stats.total_scans }}</div>
+    <div class="stat-sub">All time</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Tumours Detected</div>
+    <div class="stat-value text-accent">{{ stats.tumour_count }}</div>
+    <div class="stat-sub">Positive predictions</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Detection Rate</div>
+    <div class="stat-value text-teal">{{ stats.detection_rate }}%</div>
+    <div class="stat-sub">Of total scans</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg Confidence</div>
+    <div class="stat-value text-gold">{{ stats.avg_confidence }}%</div>
+    <div class="stat-sub">Across all predictions</div>
+  </div>
+</div>
+
+<div class="analytics-grid mt-3 anim-fade-up delay-1">
+  <div class="stat-card">
+    <div class="stat-label">No Tumour</div>
+    <div class="stat-value text-teal">{{ stats.negative_count }}</div>
+    <div class="stat-sub">Negative predictions</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg Area</div>
+    <div class="stat-value text-gold">{{ stats.avg_area_mm2 }} mm²</div>
+    <div class="stat-sub">Across all scans</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg Coverage</div>
+    <div class="stat-value text-accent">{{ stats.avg_coverage_pct }}%</div>
+    <div class="stat-sub">Mean ROI coverage</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">High / Critical</div>
+    <div class="stat-value text-danger">{{ stats.high_risk_count }}</div>
+    <div class="stat-sub">Risk-band alerts</div>
+  </div>
+</div>
+
+<div class="card mt-3 anim-fade-up">
+  <h3>Clinical Decision Support</h3>
+  <p class="text-muted mt-1">Recent scan records include configurable risk bands, educational summaries, precautions, and hospital suggestions.</p>
+  {% if stats.recent_scans %}
+  <div class="grid-2 mt-2">
+    {% for s in stats.recent_scans[:2] %}
+    <div style="border-left:3px solid var(--{{ 'accent' if s.risk_level in ['High', 'Critical'] else 'gold' }});padding-left:1rem;">
+      <strong>{{ s.filename }}</strong><br>
+      <span class="badge {{ 'badge-danger' if s.risk_level in ['High', 'Critical'] else 'badge-muted' }}">{{ s.risk_level or 'Legacy scan' }}</span>
+      <p class="text-muted mt-1">{{ s.ai_summary or 'Clinical guidance will be available for new enriched analyses.' }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2 mt-3 anim-fade-up delay-2">
+  <!-- Detection Rate Donut -->
+  <div class="card">
+    <h3 style="margin-bottom:1.2rem;">Detection Rate</h3>
+    <div style="display:flex;align-items:center;gap:2rem;">
+      <div class="donut-outer">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="var(--border)" stroke-width="12"/>
+          <circle cx="60" cy="60" r="48" fill="none"
+            stroke="var(--accent)" stroke-width="12"
+            stroke-dasharray="{{ stats.detection_rate * 3.016 }} 301.6"
+            stroke-dashoffset="75.4"
+            stroke-linecap="round"/>
+        </svg>
+        <div class="donut-label">
+          <div class="dv text-accent">{{ stats.detection_rate }}%</div>
+          <div class="dk">rate</div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--accent);"></div>
+          <span style="font-size:.85rem;">Tumour Present ({{ stats.tumour_count }})</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--teal);"></div>
+          <span style="font-size:.85rem;">No Tumour ({{ stats.negative_count }})</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Distribution -->
+  <div class="card">
+    <h3 style="margin-bottom:1.2rem;">Risk Distribution</h3>
+    {% for risk_name, risk_value in [('Low', stats.risk_breakdown.Low), ('Medium', stats.risk_breakdown.Medium), ('High', stats.risk_breakdown.High), ('Critical', stats.risk_breakdown.Critical)] %}
+    <div class="inline-bar">
+      <span style="min-width:60px;font-size:.78rem;color:var(--muted);">{{ risk_name }}</span>
+      <div class="bar">
+        <span style="width:{{ (risk_value / stats.total_scans * 100) if stats.total_scans else 0 }}%; background: {% if risk_name == 'Critical' %}#E63946{% elif risk_name == 'High' %}#FFBF47{% elif risk_name == 'Medium' %}#7C9BFF{% else %}#2EC4B6{% endif %};"></span>
+      </div>
+      <span style="font-size:.78rem;font-weight:600;min-width:24px;text-align:right;">{{ risk_value }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Confidence Bands & Activity Row -->
+<div class="grid-2 mt-3 anim-fade-up delay-3">
+  <div class="card">
+    <h3 style="margin-bottom:1.2rem;">Confidence Bands</h3>
+    {% for band_name, band_value in [('Below 50%', stats.confidence_bands['Below 50%']), ('50-75%', stats.confidence_bands['50-75%']), ('Above 75%', stats.confidence_bands['Above 75%'])] %}
+    <div class="inline-bar">
+      <span style="min-width:80px;font-size:.78rem;color:var(--muted);">{{ band_name }}</span>
+      <div class="bar">
+        <span style="width:{{ (band_value / stats.total_scans * 100) if stats.total_scans else 0 }}%; background: {% if band_name == 'Above 75%' %}#2EC4B6{% elif band_name == '50-75%' %}#FFBF47{% else %}#E63946{% endif %};"></span>
+      </div>
+      <span style="font-size:.78rem;font-weight:600;min-width:24px;text-align:right;">{{ band_value }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:1.2rem;">7-Day Activity</h3>
+    <div class="activity-list">
+      {% for entry in stats.scans_by_day %}
+      <div class="activity-col">
+        <div class="bar-vert" style="height: {{ (entry.count / (stats.total_scans or 1) * 100) if stats.total_scans else 0 }}%;"></div>
+        <div class="label">{{ entry.label[-2:] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Pipeline Info -->
+<div class="card mt-3 anim-fade-up delay-2">
+  <h3 style="margin-bottom:1.2rem;">Analysis Models</h3>
+  <div style="display:flex;flex-direction:column;gap:.75rem;">
+    {% for model, desc, col in [
+      ('CNN Classifier', 'Binary tumour classification', 'var(--accent)'),
+      ('Swin Transformer', 'Bounding box localisation', 'var(--teal)'),
+      ('nnU-Net', 'Pixel-level segmentation', 'var(--gold)'),
+      ('Medical RAG + LLM', 'Evidence retrieval and clinical guidance', '#A78BFA'),
+    ] %}
+    <div style="display:flex;align-items:center;gap:.75rem;">
+      <div style="width:4px;height:36px;background:{{ col }};border-radius:2px;flex-shrink:0;"></div>
+      <div>
+        <div style="font-weight:500;font-size:.88rem;">{{ model }}</div>
+        <div style="color:var(--muted);font-size:.78rem;">{{ desc }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Scans -->
+<div class="card mt-3 anim-fade-up delay-3">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;">
+    <h3>Recent Scans</h3>
+    <a href="/history" class="btn btn-ghost" style="font-size:.8rem;padding:.3rem .7rem;">View All</a>
+  </div>
+  {% if stats.recent_scans %}
+  <table>
+    <thead>
+      <tr>
+        <th>Filename</th>
+        <th>Date</th>
+        <th>Result</th>
+        <th>Confidence</th>
+        <th>Risk</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stats.recent_scans %}
+      <tr>
+        <td style="font-size:.88rem;font-weight:500;">{{ s.filename }}</td>
+        <td style="font-size:.8rem;color:var(--muted);">{{ s.upload_date[:10] if s.upload_date else '—' }}</td>
+        <td>
+          {% if 'Present' in (s.prediction or '') %}
+          <span class="badge badge-danger">Positive</span>
+          {% else %}
+          <span class="badge badge-success">Negative</span>
+          {% endif %}
+        </td>
+        <td style="font-weight:600;">{{ (s.confidence * 100)|round(1) if s.confidence else '—' }}%</td>
+        <td><span class="badge {{ 'badge-danger' if s.risk_level in ['High', 'Critical'] else 'badge-muted' }}">{{ s.risk_level or '—' }}</span></td>
+        <td><a href="/api/report/{{ s.id }}" target="_blank" class="btn btn-ghost" style="padding:.25rem .6rem;font-size:.75rem;">PDF</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:2rem;color:var(--muted);">
+    No scans yet. <a href="/upload" style="color:var(--accent);">Upload one now →</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- REST API & Documentation PDFs -->
+<div class="card mt-3 anim-fade-up">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+    <h3>REST API &amp; Documentation</h3>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+      <a href="/api/report/explanation" target="_blank" class="btn btn-teal" style="padding:.35rem .75rem;font-size:.76rem;">Project Explanation PDF</a>
+      <a href="/api/report/steps" target="_blank" class="btn btn-ghost" style="padding:.35rem .75rem;font-size:.76rem;">Upload Steps PDF</a>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.6rem;">
+    {% for method, path, desc in [
+      ('GET',  '/health',                 'Backend health & readiness'),
+      ('POST', '/api/predict',            'Submit CT scan for analysis'),
+      ('POST', '/api/hospitals',          'Recommend nearby specialist hospitals'),
+      ('GET',  '/api/history',            'Retrieve all scan results'),
+      ('GET',  '/api/scan/{id}',          'Get single scan by ID'),
+      ('GET',  '/api/stats',              'Dashboard aggregate stats'),
+      ('GET',  '/api/report/{id}',        'Download scan PDF report'),
+      ('GET',  '/api/report/explanation', 'Download project explanation PDF'),
+      ('GET',  '/api/report/steps',       'Download upload workflow steps PDF'),
+    ] %}
+    <div style="display:flex;align-items:center;gap:.75rem;font-size:.83rem;">
+      <span style="background:{{ 'var(--accent)' if method=='POST' else 'var(--surface)' }};
+        color:{{ 'white' if method=='POST' else 'var(--teal)' }};
+        padding:.18rem .55rem;border-radius:5px;font-family:monospace;
+        font-size:.73rem;font-weight:700;flex-shrink:0;">{{ method }}</span>
+      <code style="color:var(--muted);font-size:.82rem;">{{ path }}</code>
+      <span style="color:var(--muted);">—</span>
+      <span>{{ desc }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

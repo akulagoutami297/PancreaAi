@@ -1,0 +1,62 @@
+# Virtual environments
+.venv/
+*/.venv/
+venv/
+env/
+
+# Python caches & packaging
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+**/.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment variables & local secrets
+.env
+**/.env
+.env.*
+!**/.env.example
+
+# IDE & OS metadata
+.vscode/
+**/.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Uploaded images, runtime outputs, logs & generated PDFs
+uploads/
+**/uploads/
+results/
+**/results/
+logs/
+**/logs/
+*.log
+**/*.log
+*.tmp
+*.bak
+project_explanation.pdf
+upload_steps_explained.pdf
+report_scan_*.pdf
+sample_report.pdf
+
+# Large trained model weights (hosted externally, e.g. Hugging Face Hub, downloaded on startup)
+*.pth
+**/*.pth
+backend/datasets/trained_models/*.pth
+
+# Large raw datasets, built RAG index, paper figures & documentation screenshots
+datasets/DATASET/
+**/datasets/DATASET/
+rag/index/
+**/rag/index/
+backend/rag/index/
+execution_images/
+images/
+
+# Legacy pre-split folder (contains an uncommitted nested .git repo; do not track)
+pancreatic_tumor_detection/

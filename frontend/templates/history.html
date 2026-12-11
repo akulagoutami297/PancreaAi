@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Scan History — PancreaAI{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.search-bar { position: relative; }
+.search-bar input {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: .5rem .5rem .5rem 2.2rem;
+  font-size: .85rem; outline: none; width: 220px;
+  font-family: var(--font-body);
+}
+.search-bar input:focus { border-color: var(--accent); }
+.search-bar svg { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.empty-state { text-align: center; padding: 4rem; color: var(--muted); }
+.empty-state svg { color: var(--border); margin-bottom: 1rem; }
+.table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.pagination { display: flex; justify-content: center; gap: .4rem; margin-top: 1.5rem; }
+.page-btn { background: var(--card); border: 1px solid var(--border); color: var(--text);
+  border-radius: 6px; width: 32px; height: 32px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: .82rem;
+  transition: background .15s; }
+.page-btn:hover, .page-btn.active { background: var(--accent); border-color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header anim-fade-up">
+  <div>
+    <h1>Scan History</h1>
+    <p class="text-muted mt-1">{{ scans|length }} total scans</p>
+  </div>
+  <div class="search-bar">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="Search filename…">
+  </div>
+</div>
+
+{% if scans %}
+<div class="table-wrap anim-fade-up delay-1">
+  <table id="scanTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Filename</th>
+        <th>Date</th>
+        <th>Prediction</th>
+        <th>Confidence</th>
+        <th>Pixels</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in scans %}
+      <tr class="scan-row" data-name="{{ s.filename|lower }}">
+        <td style="color:var(--muted);font-size:.8rem;">{{ s.id }}</td>
+        <td>
+          <div style="font-weight:500;font-size:.88rem;">{{ s.filename }}</div>
+          <div style="color:var(--muted);font-size:.74rem;margin-top:.15rem;font-family:monospace;">
+            {{ s.image_path[-40:] if s.image_path else '—' }}
+          </div>
+        </td>
+        <td style="font-size:.82rem;color:var(--muted);">{{ s.upload_date[:16] if s.upload_date else '—' }}</td>
+        <td>
+          {% if 'Present' in (s.prediction or '') %}
+          <span class="badge badge-danger">Tumour Present</span>
+          {% else %}
+          <span class="badge badge-success">No Tumour</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="font-family:var(--font-head);font-size:.95rem;font-weight:700;">
+            {{ (s.confidence * 100)|round(1) if s.confidence else '—' }}%
+          </div>
+          <div class="conf-bar-wrap mt-1" style="width:80px;">
+            <div class="conf-bar" style="width:{{ (s.confidence * 100)|round(0) if s.confidence else 0 }}%;
+              background:{{ 'var(--accent)' if 'Present' in (s.prediction or '') else 'var(--teal)' }};"></div>
+          </div>
+        </td>
+        <td style="font-family:monospace;font-size:.85rem;">
+          {% if s.tumour_pixels %}
+          {{ '{:,}'.format(s.tumour_pixels) }}
+          {% else %}
+          <span class="text-muted" style="font-family:var(--font-body);font-size:.76rem;">Not available</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="/api/report/{{ s.id }}" class="btn btn-ghost" style="padding:.3rem .65rem;font-size:.76rem;" target="_blank">PDF</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state card anim-fade-up delay-1">
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="16" y1="13" x2="8" y2="13"/>
+    <line x1="16" y1="17" x2="8" y2="17"/>
+  </svg>
+  <h3 style="margin:1rem 0 .4rem;">No Scans Yet</h3>
+  <p>Upload a CT scan to begin analysis.</p>
+  <a href="/upload" class="btn btn-primary mt-2">Upload CT Scan</a>
+</div>
+{% endif %}
+
+<script>
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.scan-row').forEach(row => {
+    row.style.display = row.dataset.name.includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

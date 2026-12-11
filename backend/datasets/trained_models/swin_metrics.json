@@ -1,0 +1,90 @@
+{
+  "model": "Swin-Tiny Localizer",
+  "best_epoch": 10,
+  "best_val_iou": 0.9578,
+  "history": [
+    {
+      "epoch": 1,
+      "train_iou": 0.5426,
+      "val_iou": 0.9016,
+      "val_loss": 0.0605
+    },
+    {
+      "epoch": 2,
+      "train_iou": 0.8923,
+      "val_iou": 0.9424,
+      "val_loss": 0.0352
+    },
+    {
+      "epoch": 3,
+      "train_iou": 0.9169,
+      "val_iou": 0.934,
+      "val_loss": 0.0402
+    },
+    {
+      "epoch": 4,
+      "train_iou": 0.9073,
+      "val_iou": 0.9493,
+      "val_loss": 0.031
+    },
+    {
+      "epoch": 5,
+      "train_iou": 0.9143,
+      "val_iou": 0.9528,
+      "val_loss": 0.0288
+    },
+    {
+      "epoch": 6,
+      "train_iou": 0.9332,
+      "val_iou": 0.9424,
+      "val_loss": 0.035
+    },
+    {
+      "epoch": 7,
+      "train_iou": 0.9298,
+      "val_iou": 0.9571,
+      "val_loss": 0.0263
+    },
+    {
+      "epoch": 8,
+      "train_iou": 0.9332,
+      "val_iou": 0.9271,
+      "val_loss": 0.0445
+    },
+    {
+      "epoch": 9,
+      "train_iou": 0.9353,
+      "val_iou": 0.9537,
+      "val_loss": 0.0283
+    },
+    {
+      "epoch": 10,
+      "train_iou": 0.9342,
+      "val_iou": 0.9578,
+      "val_loss": 0.0258
+    },
+    {
+      "epoch": 11,
+      "train_iou": 0.9332,
+      "val_iou": 0.9536,
+      "val_loss": 0.0283
+    },
+    {
+      "epoch": 12,
+      "train_iou": 0.9425,
+      "val_iou": 0.9551,
+      "val_loss": 0.0274
+    }
+  ],
+  "config": {
+    "img_size": 224,
+    "batch_size": 4,
+    "epochs": 12,
+    "lr": 0.0003,
+    "max_per_class": 100,
+    "val_split": 0.2,
+    "patience": 4,
+    "num_workers": 0,
+    "seed": 42
+  }
+}

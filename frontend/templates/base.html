@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}PancreaAI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0a0a12;
+      --surface:   #111120;
+      --card:      #161628;
+      --border:    #ffffff0f;
+      --accent:    #E63946;
+      --teal:      #2EC4B6;
+      --gold:      #FFBF47;
+      --text:      #e8e8f0;
+      --muted:     #8888aa;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius:    12px;
+      --glow:      0 0 40px #E6394622;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: #0a0a12ee;
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-brand {
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      color: var(--text);
+      text-decoration: none;
+      display: flex; align-items: center; gap: .55rem;
+    }
+    .nav-brand .dot { color: var(--accent); }
+    .nav-links { display: flex; gap: 0.25rem; }
+    .nav-links a {
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: .4rem .85rem;
+      border-radius: 8px;
+      transition: color .2s, background .2s;
+      letter-spacing: .02em;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--text);
+      background: var(--border);
+    }
+
+    /* ── MAIN ── */
+    main { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .55rem 1.25rem;
+      border: none; border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: .88rem; font-weight: 500;
+      cursor: pointer; text-decoration: none;
+      transition: opacity .2s, transform .15s;
+    }
+    .btn:hover { opacity: .88; transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-teal    { background: var(--teal);   color: #0a1a18; }
+    .btn-ghost   { background: var(--border); color: var(--text); }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-block;
+      padding: .2rem .6rem;
+      border-radius: 100px;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+    .badge-danger  { background: #E6394622; color: var(--accent);  border: 1px solid #E6394444; }
+    .badge-success { background: #2EC4B622; color: var(--teal);    border: 1px solid #2EC4B644; }
+    .badge-muted   { background: #ffffff11; color: var(--muted);   border: 1px solid var(--border); }
+
+    /* ── HEADINGS ── */
+    h1, h2, h3 { font-family: var(--font-head); font-weight: 700; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.4rem; }
+    h3 { font-size: 1.1rem; }
+
+    /* ── TABLES ── */
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { text-align: left; color: var(--muted); font-weight: 500; font-size: .78rem;
+         padding: .65rem 1rem; border-bottom: 1px solid var(--border); }
+    td { padding: .75rem 1rem; border-bottom: 1px solid #ffffff07; }
+    tr:hover td { background: #ffffff04; }
+
+    /* ── UTILS ── */
+    .flex   { display: flex; }
+    .items-center { align-items: center; }
+    .gap-1  { gap: .5rem; }
+    .gap-2  { gap: 1rem; }
+    .gap-3  { gap: 1.5rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .mt-1 { margin-top: .5rem; }
+    .mt-2 { margin-top: 1rem; }
+    .mt-3 { margin-top: 1.5rem; }
+    .mt-4 { margin-top: 2rem; }
+    .text-muted { color: var(--muted); font-size: .85rem; }
+    .text-accent { color: var(--accent); }
+    .text-teal   { color: var(--teal); }
+    .text-gold   { color: var(--gold); }
+    .text-right  { text-align: right; }
+
+    /* ── STAT CARD ── */
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+    }
+    .stat-card .stat-label { color: var(--muted); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+    .stat-card .stat-value { font-family: var(--font-head); font-size: 2rem; font-weight: 800; margin-top: .35rem; }
+    .stat-card .stat-sub   { color: var(--muted); font-size: .8rem; margin-top: .2rem; }
+
+    /* ── CONFIDENCE BAR ── */
+    .conf-bar-wrap { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .conf-bar      { height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center; padding: 1.5rem;
+      font-size: .75rem; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    .anim-fade-up { animation: fadeUp .5s ease both; }
+    .delay-1 { animation-delay: .1s; }
+    .delay-2 { animation-delay: .2s; }
+    .delay-3 { animation-delay: .3s; }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .nav-links a span { display: none; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav>
+  <a href="/" class="nav-brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2">
+      <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+    </svg>
+    Pancrea<span class="dot">AI</span>
+  </a>
+  <div class="nav-links">
+    <a href="/" class="{{ 'active' if request.endpoint == 'index' }}"><span>Home</span></a>
+    <a href="/upload" class="{{ 'active' if request.endpoint == 'upload' }}"><span>Upload</span></a>
+    <a href="/history" class="{{ 'active' if request.endpoint == 'history' }}"><span>History</span></a>
+    <a href="/dashboard" class="{{ 'active' if request.endpoint == 'dashboard' }}"><span>Dashboard</span></a>
+  </div>
+</nav>
+<main>
+  {% block content %}{% endblock %}
+</main>
+<footer>
+  PancreaAI — AI-Powered Pancreatic Tumour Analysis, Clinical Guidance, and Medical Intelligence Platform
+  <div style="margin-top:.45rem;">
+    <a href="/api/report/explanation" target="_blank" style="color:var(--teal);text-decoration:none;">Project Explanation PDF</a>
+    &nbsp;·&nbsp;
+    <a href="/api/report/steps" target="_blank" style="color:var(--teal);text-decoration:none;">Upload Steps PDF</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "dataset_notice": "OFFLINE SAMPLE CORPUS FOR UNIT TESTS ONLY — NOT FOR PRODUCTION CLINICAL USE",
+  "chunks": [
+    {
+      "chunk_id": "sample_symptoms_001",
+      "text": "Possible warning symptoms reported in pancreatic cancer references include painless jaundice with yellowing of the skin or eyes, dark urine, pale stools, persistent upper abdominal pain radiating to the back, unexplained weight loss, and sudden onset of diabetes. Anyone with jaundice or persistent suspicious symptoms should seek urgent clinical evaluation and specialist diagnostic imaging.",
+      "source_name": "Sample Corpus — NHS Pancreatic Symptoms (Test Fixture)",
+      "url": "https://www.nhs.uk/conditions/pancreatic-cancer/symptoms/",
+      "section": "Warning Symptoms and Urgent Evaluation",
+      "category": "symptoms",
+      "retrieved_date": "2026-01-01"
+    },
+    {
+      "chunk_id": "sample_followup_001",
+      "text": "When an imaging study identifies a suspicious pancreatic lesion, clinicians typically coordinate multidisciplinary specialist referral, dedicated pancreas-protocol CT or MRI, endoscopic ultrasound (EUS), and biopsy confirmation when appropriate. Regular follow-up appointments review persistent symptoms, nutritional status, blood sugar control, and interval imaging findings.",
+      "source_name": "Sample Corpus — NCI Follow-up Overview (Test Fixture)",
+      "url": "https://www.cancer.gov/types/pancreatic/treatment",
+      "section": "Specialist Referral and Diagnostic Follow-up",
+      "category": "follow_up",
+      "retrieved_date": "2026-01-01"
+    },
+    {
+      "chunk_id": "sample_followup_002",
+      "text": "Urgent medical review is advised for red-flag findings such as yellowing skin (jaundice), severe persistent abdominal or back pain, ongoing vomiting, gastrointestinal bleeding, or rapid unexplained weight loss after an abnormal pancreatic tumour scan finding.",
+      "source_name": "Sample Corpus — ACS Follow-up Care (Test Fixture)",
+      "url": "https://www.cancer.org/cancer/types/pancreatic-cancer/after-treatment/follow-up.html",
+      "section": "Follow-up Red Flags",
+      "category": "follow_up",
+      "retrieved_date": "2026-01-01"
+    },
+    {
+      "chunk_id": "sample_risk_001",
+      "text": "Major modifiable and medical risk factors for pancreatic cancer noted by NCI and NIH include cigarette smoking, obesity, long-standing type 2 diabetes, chronic pancreatitis (long-term pancreas inflammation), advancing age over 65, and inherited genetic syndromes such as BRCA2 or Lynch syndrome.",
+      "source_name": "Sample Corpus — NCI & NIH Risk Factors (Test Fixture)",
+      "url": "https://www.cancer.gov/types/pancreatic/causes-risk-factors",
+      "section": "Pancreatic Cancer Risk Factors",
+      "category": "risk_factors",
+      "retrieved_date": "2026-01-01"
+    },
+    {
+      "chunk_id": "sample_screening_001",
+      "text": "Routine population screening for pancreatic cancer is not recommended for people at average risk. Targeted surveillance with endoscopic ultrasound or MRI may be discussed with a specialist for individuals at high familial or genetic risk, according to NIH and ACS guidance.",
+      "source_name": "Sample Corpus — ACS Early Detection & Screening (Test Fixture)",
+      "url": "https://www.cancer.org/cancer/types/pancreatic-cancer/detection-diagnosis-staging/detection.html",
+      "section": "Early Detection and High-Risk Surveillance",
+      "category": "screening",
+      "retrieved_date": "2026-01-01"
+    },
+    {
+      "chunk_id": "sample_lifestyle_001",
+      "text": "WHO cancer prevention guidance highlights modifiable lifestyle steps to lower cancer risk: avoid tobacco products, maintain a healthy body weight, stay physically active, limit alcohol intake to help prevent chronic pancreatitis, and eat a balanced diet rich in vegetables, fruits, and whole grains.",
+      "source_name": "Sample Corpus — WHO Lifestyle & Prevention (Test Fixture)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/cancer",
+      "section": "Lifestyle Risk Reduction",
+      "category": "lifestyle",
+      "retrieved_date": "2026-01-01"
+    }
+  ]
+}

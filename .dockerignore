@@ -1,0 +1,53 @@
+# Version control & IDEs
+.git/
+**/.git/
+.gitignore
+.vscode/
+**/.vscode/
+.idea/
+
+# Virtual environments
+.venv/
+**/.venv/
+venv/
+env/
+
+# Python caches & tests
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+**/.pytest_cache/
+*/tests/
+tests/
+
+# Local environment secrets
+.env
+**/.env
+.env.*
+!**/.env.example
+
+# Model weights, built RAG index, uploads, outputs, logs & raw datasets
+*.pth
+**/*.pth
+backend/rag/index/
+**/rag/index/
+uploads/
+**/uploads/
+results/
+**/results/
+logs/
+**/logs/
+*.log
+**/*.log
+*.tmp
+*.bak
+*.pdf
+datasets/DATASET/
+**/datasets/DATASET/
+execution_images/
+images/
+
+# Legacy pre-split duplicate folder
+pancreatic_tumor_detection/
